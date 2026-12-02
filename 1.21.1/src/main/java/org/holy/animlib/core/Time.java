@@ -4,8 +4,7 @@ public final class Time {
     private static long lastTime = System.nanoTime();
     private static float deltaTime;
 
-    private Time() {
-    }
+    private Time() { }
 
     public static void update() {
         long now = System.nanoTime();

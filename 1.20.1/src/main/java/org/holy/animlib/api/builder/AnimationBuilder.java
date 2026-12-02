@@ -1,7 +1,9 @@
 package org.holy.animlib.api.builder;
 
+import org.holy.animlib.api.animation.AnimationHandle;
 import org.holy.animlib.runtime.animation.AnimMode;
 import org.holy.animlib.runtime.animation.AnimatedValue;
+import org.holy.animlib.runtime.animation.AnimationHandleImpl;
 import org.holy.animlib.runtime.animation.animation.Easing;
 import org.holy.animlib.runtime.animator.ScreenAnimator;
 
@@ -13,6 +15,7 @@ public class AnimationBuilder {
     private float from;
     private float to;
     private float duration = 1f;
+    private float delay;
     private int repeatCount = 1;
     private AnimMode mode = AnimMode.ONCE;
     private Function<Float, Float> easing = Easing::linear;
@@ -34,6 +37,11 @@ public class AnimationBuilder {
 
     public AnimationBuilder duration(float d) {
         this.duration = Math.max(0f, d);
+        return this;
+    }
+
+    public AnimationBuilder delay(float seconds) {
+        this.delay = Math.max(0f, seconds);
         return this;
     }
 
@@ -149,10 +157,27 @@ public class AnimationBuilder {
 
     public void start() {
         if (setter == null) {
-            throw new IllegalStateException("AnimationBuilder.bind(...) must be called before start().");
+            throw new IllegalStateException("AnimationBuilder.bind(...) must be called before start()!");
         }
 
         addValue(from, to, duration, setter);
+    }
+
+    /** Starts the animation and returns a handle for pausing, cancelling or resetting it. */
+    public AnimationHandle startHandle() {
+        if (setter == null) {
+            throw new IllegalStateException("AnimationBuilder.bind(...) must be called before startHandle()!");
+        }
+        return new AnimationHandleImpl(animator, addValue(from, to, duration, setter));
+    }
+
+    AnimationHandle startHandleWithAdditionalDelay(float additionalDelay) {
+        if (setter == null) {
+            throw new IllegalStateException("AnimationBuilder.bind(...) must be called before startHandle()!");
+        }
+        AnimatedValue value = addValue(from, to, duration, setter);
+        value.getAnimation().setDelay(delay + Math.max(0f, additionalDelay));
+        return new AnimationHandleImpl(animator, value);
     }
 
     public AnimationBuilder value(float from, float to, float duration, Consumer<Float> setter) {
@@ -160,9 +185,9 @@ public class AnimationBuilder {
         return this;
     }
 
-    private void addValue(float from, float to, float duration, Consumer<Float> setter) {
+    private AnimatedValue addValue(float from, float to, float duration, Consumer<Float> setter) {
         if (setter == null) {
-            throw new IllegalArgumentException("Animation setter cannot be null.");
+            throw new IllegalArgumentException("Animation setter cannot be null!");
         }
 
         AnimatedValue val = new AnimatedValue(from, to, duration, mode, easing) {
@@ -174,6 +199,8 @@ public class AnimationBuilder {
         };
 
         val.getAnimation().setRepeatCount(repeatCount);
+        val.getAnimation().setDelay(delay);
         animator.add(val);
+        return val;
     }
 }

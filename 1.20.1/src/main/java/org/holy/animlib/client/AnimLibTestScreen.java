@@ -13,6 +13,10 @@ public class AnimLibTestScreen extends Screen {
     private static final int TEXT_COLOR = 0xD9CAD5;
     private static final ResourceLocation TEST_TEXTURE = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/item/diamond.png");
 
+    private final AnimEffect typewriter = AnimEffects.typewriter(1.5f);
+    private final AnimEffect reveal = AnimEffects.reveal(1.5f);
+    private final AnimEffect dissolve = AnimEffects.dissolve(1.5f);
+
     public AnimLibTestScreen() {
         super(Component.literal("AnimLib Test"));
     }
@@ -58,6 +62,10 @@ public class AnimLibTestScreen extends Screen {
         drawTextEffect(graphics, "rainbow", x, y + 162, AnimEffects.rainbow(0.18f, 0.08f));
         drawTextEffect(graphics, "gradient", x, y + 180, AnimEffects.gradient(0x80FFE1, 0xA98DFF, 0.18f));
         drawTextEffect(graphics, "scalePulse", x, y + 198, AnimEffects.scalePulse(0.85f, 1.15f, 1f, 0.35f));
+        drawTextEffect(graphics, "typeWriter", x, y + 216, typewriter);
+        drawTextEffect(graphics, "reveal", x, y + 234, reveal);
+        drawTextEffect(graphics, "dissolve", x, y + 252, dissolve);
+        drawTextEffect(graphics, "one word", x, y + 270, AnimEffects.word(AnimEffects.wave(3f, 1f, 0.6f)));
     }
 
     private void renderTextureRows(GuiGraphics graphics, int x, int y) {

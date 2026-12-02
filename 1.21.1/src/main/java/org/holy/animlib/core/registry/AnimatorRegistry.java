@@ -9,8 +9,7 @@ import java.util.WeakHashMap;
 public final class AnimatorRegistry {
     private static final Map<Screen, ScreenAnimator> MAP = new WeakHashMap<>();
 
-    private AnimatorRegistry() {
-    }
+    private AnimatorRegistry() { }
 
     public static ScreenAnimator get(Screen screen) {
         return MAP.computeIfAbsent(screen, s -> new ScreenAnimator());

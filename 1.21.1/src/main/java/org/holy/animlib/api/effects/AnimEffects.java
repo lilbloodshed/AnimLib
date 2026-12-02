@@ -1,7 +1,7 @@
 package org.holy.animlib.api.effects;
 
-import org.holy.animlib.api.effects.AnimEffect;
 import org.holy.animlib.api.text.TextEffectContext;
+import org.holy.animlib.api.text.TextRenderState;
 
 public final class AnimEffects {
     private static final float TWO_PI = (float) (Math.PI * 2d);
@@ -22,6 +22,7 @@ public final class AnimEffects {
             int step = Math.round(context.getTime() * Math.max(0.01f, speed) * 18f);
             float x = signedNoise(context, step, 17) * amplitude * 0.6f;
             float y = signedNoise(context, step, 41) * amplitude * 0.6f;
+
             state.moveX(x);
             state.moveY(y);
         };
@@ -31,6 +32,7 @@ public final class AnimEffects {
         return (state, context) -> {
             float direction = stableAngle(context);
             float distance = sin(context, speed, spacing * 2f) * amplitude * 1.5f;
+
             state.moveX((float) Math.cos(direction) * distance);
             state.moveY((float) Math.sin(direction) * distance);
         };
@@ -45,6 +47,7 @@ public final class AnimEffects {
             float phase = context.getTime() * speed * 2f - context.getGlyphIndex() * 0.1f;
             float wave = (float) Math.sin(phase);
             state.rotate(wave * angleDegrees);
+
             if (radius != 0f) {
                 state.moveX((float) Math.cos(phase) * radius);
                 state.moveY((float) Math.sin(phase) * radius);
@@ -57,6 +60,7 @@ public final class AnimEffects {
             float t = context.getTime() * speed * 2f;
             float x = (float) Math.sin(t * 1.7f + context.getGlyphIndex() * 0.31f + context.getCodePoint() * 0.07f);
             float y = (float) Math.sin(t * 2.3f + context.getGlyphIndex() * 0.27f + context.getCodePoint() * 0.11f);
+
             state.moveX(x * amplitude * 1.5f);
             state.moveY(y * amplitude * 1.5f);
         };
@@ -115,6 +119,60 @@ public final class AnimEffects {
         };
     }
 
+    public static AnimEffect withScope(AnimEffect effect, EffectScope scope) {
+        return new ScopedAnimEffect(effect, scope);
+    }
+
+    public static AnimEffect word(AnimEffect effect) {
+        return withScope(effect, EffectScope.WORD);
+    }
+
+    public static AnimEffect line(AnimEffect effect) {
+        return withScope(effect, EffectScope.LINE);
+    }
+
+    public static AnimEffect block(AnimEffect effect) {
+        return withScope(effect, EffectScope.BLOCK);
+    }
+    
+    public static AnimEffect typewriter(float unitsPerSecond) {
+        return timed((state, context, elapsed) -> {
+            int visibleUnits = (int) Math.floor(elapsed * Math.max(0f, unitsPerSecond));
+            if (context.getGlyphIndex() >= visibleUnits) {
+                state.multiplyAlpha(0f);
+            }
+        });
+    }
+
+    public static AnimEffect reveal(float unitsPerSecond) {
+        return timed((state, context, elapsed) -> {
+            float revealedUnits = elapsed * Math.max(0f, unitsPerSecond);
+            state.multiplyAlpha(clamp(revealedUnits - context.getGlyphIndex(), 0f, 1f));
+        });
+    }
+
+    public static AnimEffect dissolve(float unitsPerSecond) {
+        return timed((state, context, elapsed) -> {
+            float revealedUnits = elapsed * Math.max(0f, unitsPerSecond);
+            float revealOrder = noise(context, 0, 733) * Math.max(0, context.getGlyphCount() - 1);
+            state.multiplyAlpha(clamp(revealedUnits - revealOrder, 0f, 1f));
+        });
+    }
+
+    private static AnimEffect timed(TimedEffect effect) {
+        return new AnimEffect() {
+            private float startTime = Float.NaN;
+
+            @Override
+            public void apply(TextRenderState state, TextEffectContext context) {
+                if (Float.isNaN(startTime)) {
+                    startTime = context.getTime();
+                }
+                effect.apply(state, context, Math.max(0f, context.getTime() - startTime));
+            }
+        };
+    }
+
     private static float sin(TextEffectContext context, float speed, float spacing) {
         return (float) Math.sin(context.getTime() * speed * TWO_PI + context.getGlyphIndex() * spacing);
     }
@@ -134,6 +192,7 @@ public final class AnimEffects {
         value ^= value >>> 12;
         value *= 0x297a2d39;
         value ^= value >>> 15;
+
         return (value & 0x00FFFFFF) / (float) 0x01000000;
     }
 
@@ -159,6 +218,7 @@ public final class AnimEffects {
         int r = Math.round(clamp(red, 0f, 1f) * 255f);
         int g = Math.round(clamp(green, 0f, 1f) * 255f);
         int b = Math.round(clamp(blue, 0f, 1f) * 255f);
+
         return (r << 16) | (g << 8) | b;
     }
 
@@ -173,6 +233,7 @@ public final class AnimEffects {
         int r = Math.round(fromR + (toR - fromR) * t);
         int g = Math.round(fromG + (toG - fromG) * t);
         int b = Math.round(fromB + (toB - fromB) * t);
+
         return (r << 16) | (g << 8) | b;
     }
 
@@ -188,5 +249,10 @@ public final class AnimEffects {
     private static float pingPong(float value) {
         float phase = positiveModulo(value, 2f);
         return phase <= 1f ? phase : 2f - phase;
+    }
+
+    @FunctionalInterface
+    private interface TimedEffect {
+        void apply(TextRenderState state, TextEffectContext context, float elapsed);
     }
 }

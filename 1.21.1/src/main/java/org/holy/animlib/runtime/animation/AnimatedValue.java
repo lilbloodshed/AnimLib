@@ -17,6 +17,7 @@ public class AnimatedValue {
 
     public void update(float delta) {
         animation.update(delta);
+
         float progress = easing.apply(animation.getProgress());
         value = lerp(start, end, progress);
     }

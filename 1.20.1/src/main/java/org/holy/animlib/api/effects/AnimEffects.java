@@ -2,6 +2,7 @@ package org.holy.animlib.api.effects;
 
 import org.holy.animlib.api.effects.AnimEffect;
 import org.holy.animlib.api.text.TextEffectContext;
+import org.holy.animlib.api.text.TextRenderState;
 
 public final class AnimEffects {
     private static final float TWO_PI = (float) (Math.PI * 2d);
@@ -115,6 +116,60 @@ public final class AnimEffects {
         };
     }
 
+    public static AnimEffect withScope(AnimEffect effect, EffectScope scope) {
+        return new ScopedAnimEffect(effect, scope);
+    }
+
+    public static AnimEffect word(AnimEffect effect) {
+        return withScope(effect, EffectScope.WORD);
+    }
+
+    public static AnimEffect line(AnimEffect effect) {
+        return withScope(effect, EffectScope.LINE);
+    }
+
+    public static AnimEffect block(AnimEffect effect) {
+        return withScope(effect, EffectScope.BLOCK);
+    }
+
+    public static AnimEffect typewriter(float unitsPerSecond) {
+        return timed((state, context, elapsed) -> {
+            int visibleUnits = (int) Math.floor(elapsed * Math.max(0f, unitsPerSecond));
+            if (context.getGlyphIndex() >= visibleUnits) {
+                state.multiplyAlpha(0f);
+            }
+        });
+    }
+
+    public static AnimEffect reveal(float unitsPerSecond) {
+        return timed((state, context, elapsed) -> {
+            float revealedUnits = elapsed * Math.max(0f, unitsPerSecond);
+            state.multiplyAlpha(clamp(revealedUnits - context.getGlyphIndex(), 0f, 1f));
+        });
+    }
+
+    public static AnimEffect dissolve(float unitsPerSecond) {
+        return timed((state, context, elapsed) -> {
+            float revealedUnits = elapsed * Math.max(0f, unitsPerSecond);
+            float revealOrder = noise(context, 0, 733) * Math.max(0, context.getGlyphCount() - 1);
+            state.multiplyAlpha(clamp(revealedUnits - revealOrder, 0f, 1f));
+        });
+    }
+
+    private static AnimEffect timed(TimedEffect effect) {
+        return new AnimEffect() {
+            private float startTime = Float.NaN;
+
+            @Override
+            public void apply(TextRenderState state, TextEffectContext context) {
+                if (Float.isNaN(startTime)) {
+                    startTime = context.getTime();
+                }
+                effect.apply(state, context, Math.max(0f, context.getTime() - startTime));
+            }
+        };
+    }
+
     private static float sin(TextEffectContext context, float speed, float spacing) {
         return (float) Math.sin(context.getTime() * speed * TWO_PI + context.getGlyphIndex() * spacing);
     }
@@ -183,5 +238,10 @@ public final class AnimEffects {
     private static float positiveModulo(float value, float modulo) {
         float result = value % modulo;
         return result < 0f ? result + modulo : result;
+    }
+
+    @FunctionalInterface
+    private interface TimedEffect {
+        void apply(TextRenderState state, TextEffectContext context, float elapsed);
     }
 }

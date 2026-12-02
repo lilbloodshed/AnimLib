@@ -6,6 +6,10 @@ public class Animation {
     private boolean forward = true;
     private final AnimMode mode;
     private boolean finished = false;
+    private boolean paused = false;
+    private boolean cancelled = false;
+    private float delay;
+    private float delayRemaining;
     private int repeatCount = 1;
     private int currentRepeat = 0;
 
@@ -15,7 +19,16 @@ public class Animation {
     }
 
     public void update(float delta) {
-        if (finished) return;
+        if (finished || paused || cancelled) return;
+
+        if (delayRemaining > 0f) {
+            delayRemaining -= delta;
+            if (delayRemaining > 0f) {
+                return;
+            }
+            delta = -delayRemaining;
+            delayRemaining = 0f;
+        }
 
         if (forward) {
             time += delta;
@@ -66,8 +79,44 @@ public class Animation {
         return finished;
     }
 
+    public void pause() {
+        paused = true;
+    }
+
+    public void resume() {
+        if (!finished && !cancelled) {
+            paused = false;
+        }
+    }
+
+    public boolean isPaused() {
+        return paused;
+    }
+
+    public void cancel() {
+        cancelled = true;
+        paused = false;
+    }
+
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    public boolean isRunning() {
+        return !finished && !paused && !cancelled;
+    }
+
     public void setRepeatCount(int count) {
         this.repeatCount = Math.max(1, count);
+    }
+
+    public void setDelay(float seconds) {
+        delay = Math.max(0f, seconds);
+        delayRemaining = delay;
+    }
+
+    public float getDelay() {
+        return delay;
     }
 
     public float getDuration() {
@@ -77,6 +126,9 @@ public class Animation {
     public void reset() {
         time = 0f;
         finished = false;
+        paused = false;
+        cancelled = false;
+        delayRemaining = delay;
         forward = true;
         currentRepeat = 0;
     }

@@ -7,6 +7,7 @@ public class TextRenderState {
     private float scale = 1f;
     private float rotationDegrees;
     private int color;
+    private boolean colorModified;
 
     public TextRenderState(float x, float y, int color) {
         this.x = x;
@@ -60,5 +61,10 @@ public class TextRenderState {
 
     public void setColor(int color) {
         this.color = color;
+        this.colorModified = true;
+    }
+
+    public boolean isColorModified() {
+        return colorModified;
     }
 }
