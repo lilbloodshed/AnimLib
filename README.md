@@ -26,13 +26,3 @@ The library supports two main tasks:
 ![animation](https://github.com/lilbloodshed/AnimLib/blob/81cb2f4229643964517e85c8ee3445a2e99de010/banners/animation.gif)
 
 ![effects](https://github.com/lilbloodshed/AnimLib/blob/81cb2f4229643964517e85c8ee3445a2e99de010/banners/effects.gif)
-
----
-
-<center>
-
-<a href="https://github.com/lilbloodshed/AnimLib/blob/main/WIKI.md">
-  <img src="https://github.com/lilbloodshed/AnimLib/blob/81cb2f4229643964517e85c8ee3445a2e99de010/banners/wiki.png" alt="wiki link" />
-</a>
-
-</center>
